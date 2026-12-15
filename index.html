@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#9A7866" />
+  <meta name="description" content="Portaria EFCSYS — encomendas e itens da portaria" />
+  <link rel="icon" href="/icon-64.png" />
+  <link rel="apple-touch-icon" href="/icon-192.png" />
+  <title>Portaria EFCSYS</title>
+  <script>
+    // Tema do dispositivo até a pessoa escolher; aplicado antes da pintura para não piscar.
+    (function () {
+      var m = matchMedia('(prefers-color-scheme: dark)'), s = null;
+      try { s = localStorage.getItem('portaria-tema'); } catch (e) {}
+      var set = function () { document.documentElement.dataset.theme = s || (m.matches ? 'dark' : 'light'); };
+      set(); m.addEventListener('change', function () { if (!s) set(); });
+    })();
+  </script>
+</head>
+<body>
+  <div id="root"></div>
+  <noscript>Ative o JavaScript para usar a Portaria EFCSYS.</noscript>
+  <script type="module" src="/src/main.jsx"></script>
+</body>
+</html>
