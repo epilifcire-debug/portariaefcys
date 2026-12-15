@@ -41,6 +41,7 @@ export function createDemo() {
     async login() { throw new Error('No preview, use os botões de perfil.'); },
     async demoLogin(role) { me = users.find((u) => u.role === role); return me; },
     async logout() { me = null; },
+    async whatsapp() { await wait(300); return { status: 'aguardando_qr', phone: '', qr: '', fila: { pendente: 1, falhou: 1, enviado: 1 } }; },
     async changePassword() { await wait(300); },
     async units() { return UNITS; },
     async residents() { await wait(250); return residents.map((r) => ({ ...r })); },

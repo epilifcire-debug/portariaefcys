@@ -5,6 +5,7 @@ import { botQueue } from './bot-queue.js';
 import { saveUpload, BUCKETS } from './uploads.js';
 import { saveUser } from './users.js';
 import { q, tx } from './db.js';
+import { toDataURL } from 'qrcode';
 import { checkPassword, closeSession, hashPassword, openSession, sessionUser, userShape } from './auth.js';
 
 const env = process.env;
@@ -141,6 +142,13 @@ post('/api/users/save', MGR, (u, req) => saveUser(u.id, req.body ?? {}));
 get('/api/building', ANY, async () => (await q('SELECT name,signature FROM building')).rows[0]);
 post('/api/building/signature', ['admin_master'], async (u, req) => { await call(u, 'SELECT public.save_building_signature($1)', [req.body?.value]); return { ok: true }; });
 
+// Estado do WhatsApp (só o Master): status e QR Code como imagem para escanear.
+get('/api/whatsapp', ['admin_master'], async () => {
+  const s = (await q('SELECT status,qr,phone,updated_at FROM whatsapp_state WHERE id=1')).rows[0];
+  const fila = (await q("SELECT state, count(*)::int n FROM notification_queue GROUP BY 1")).rows;
+  return { status: s?.status ?? 'desconectado', phone: s?.phone ?? '', qr: s?.qr ? await toDataURL(s.qr, { margin: 1, width: 260 }) : '', updatedAt: s?.updated_at, fila: Object.fromEntries(fila.map((f) => [f.state, f.n])) };
+});
+
 app.post('/api/public/whatsapp/queue/reserve', botQueue('reserve'));
 app.post('/api/public/whatsapp/queue/ack', botQueue('ack'));
 app.use('/api', (_, res) => res.status(404).json({ error: 'Não encontrado.' }));
@@ -149,4 +157,9 @@ const dist = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist
 app.use(express.static(dist, { index: false, setHeaders: (res, f) => { if (/(index\.html|sw\.js|version\.json|manifest\.webmanifest)$/.test(f)) res.set('Cache-Control', 'no-cache'); } }));
 app.get('*', (_, res) => res.set('Cache-Control', 'no-cache').sendFile(path.join(dist, 'index.html'), (e) => e && res.status(404).send('App não compilado. Rode npm run build.')));
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) app.listen(env.PORT || 3000, '0.0.0.0', () => console.log(`Portaria EFCSYS na porta ${env.PORT || 3000}`));
+// MODE=web (padrão): só o site/API. MODE=bot: só o bot de WhatsApp (com /health). MODE=all: os dois no mesmo processo.
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const mode = env.MODE || 'web';
+  app.listen(env.PORT || 3000, '0.0.0.0', () => console.log(`Portaria EFCSYS (${mode}) na porta ${env.PORT || 3000}`));
+  if (mode === 'bot' || mode === 'all') import('./bot/whatsapp.js').then((m) => m.startBot()).catch((e) => { console.error('bot:', e.message); process.exitCode = 1; });
+}

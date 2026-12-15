@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../data/index.js';
 import { useApp } from '../lib/app.js';
@@ -178,6 +178,7 @@ export function Settings() {
       <h1>Configurações</h1>
       <section className="card stack-s"><h2>Tema</h2><p className="small muted">Acompanha o dispositivo até você escolher.</p><div><button className="btn sec" onClick={toggleTheme}>Alternar tema claro/escuro</button></div></section>
       <PasswordCard />
+      {master && <WhatsAppCard />}
       <section className="card stack-s"><h2>Assinatura EFCsys</h2>
         {master ? (
           <form className="stack-s" onSubmit={save}><Field label="Assinatura exibida" hint="Padrão: by: efcsys. Vazio volta ao texto: Desenvolvido por EFCsys • Todos os direitos reservados."><input value={v} onChange={(e) => setV(e.target.value)} maxLength={150} /></Field><div><button className="btn" disabled={busy}>Salvar assinatura</button></div></form>
@@ -204,5 +205,31 @@ function PasswordCard() {
       <Field label="Senha atual" error={f.shown('current')}><input {...f.props('current')} type="password" autoComplete="current-password" /></Field>
       <Field label="Nova senha" error={f.shown('next')}><input {...f.props('next')} type="password" autoComplete="new-password" /></Field>
       <div><button className="btn" disabled={busy}>{busy ? 'Salvando…' : 'Alterar senha'}</button></div></form></section>
+  );
+}
+
+const WA = { conectado: ['Conectado', 'ok'], aguardando_qr: ['Aguardando leitura do QR Code', 'warn'], desconectado: ['Desconectado', 'err'] };
+function WhatsAppCard() {
+  const [s, setS] = useState(null);
+  const [erro, setErro] = useState('');
+  useEffect(() => {
+    let vivo = true;
+    const ler = () => api.whatsapp().then((d) => vivo && (setS(d), setErro(''))).catch(() => vivo && setErro('Não foi possível ler o estado do WhatsApp.'));
+    ler(); const t = setInterval(ler, 4000);
+    return () => { vivo = false; clearInterval(t); };
+  }, []);
+  const [rotulo, tom] = WA[s?.status] ?? ['Carregando…', ''];
+  return (
+    <section className="card stack-s"><h2>WhatsApp</h2>
+      {erro ? <p className="small" role="alert">{erro}</p> : (
+        <>
+          <p className="row"><Badge cls={tom}>{rotulo}</Badge>{s?.phone && <span className="small muted">Número {s.phone}</span>}</p>
+          {s?.status === 'aguardando_qr' && (s.qr
+            ? <><img src={s.qr} alt="QR Code para conectar o WhatsApp" width="260" height="260" style={{ background: '#fff', padding: 8, borderRadius: 12, border: '1px solid var(--border)' }} /><p className="small muted">No celular: WhatsApp &gt; Aparelhos conectados &gt; Conectar um aparelho. O código troca sozinho a cada poucos segundos.</p></>
+            : <p className="small muted">{api.demo ? 'No sistema real, o QR Code aparece aqui.' : 'Aguardando o bot gerar o QR Code. Confirme que o bot está rodando (MODE=bot ou all).'}</p>)}
+          {s && <p className="small muted">Fila: {['pendente', 'processando', 'enviado', 'falhou'].map((k) => `${s.fila?.[k] ?? 0} ${k === 'pendente' ? 'pendentes' : k === 'processando' ? 'em envio' : k === 'enviado' ? 'enviados' : 'com falha'}`).join(' · ')}</p>}
+        </>
+      )}
+    </section>
   );
 }

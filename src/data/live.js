@@ -54,6 +54,7 @@ export function createLive() {
     saveUser: (d) => post('/api/users/save', d),
     building: () => get('/api/building'),
     saveSignature: (v) => post('/api/building/signature', { value: v }),
+    whatsapp: () => get('/api/whatsapp'),
     async extractLabel() { return null; }, // leitura por IA ainda não integrada (ver README)
   };
 }
