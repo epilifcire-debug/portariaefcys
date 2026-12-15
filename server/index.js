@@ -157,9 +157,4 @@ const dist = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist
 app.use(express.static(dist, { index: false, setHeaders: (res, f) => { if (/(index\.html|sw\.js|version\.json|manifest\.webmanifest)$/.test(f)) res.set('Cache-Control', 'no-cache'); } }));
 app.get('*', (_, res) => res.set('Cache-Control', 'no-cache').sendFile(path.join(dist, 'index.html'), (e) => e && res.status(404).send('App não compilado. Rode npm run build.')));
 
-// MODE=web (padrão): só o site/API. MODE=bot: só o bot de WhatsApp (com /health). MODE=all: os dois no mesmo processo.
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const mode = env.MODE || 'web';
-  app.listen(env.PORT || 3000, '0.0.0.0', () => console.log(`Portaria EFCSYS (${mode}) na porta ${env.PORT || 3000}`));
-  if (mode === 'bot' || mode === 'all') import('./bot/whatsapp.js').then((m) => m.startBot()).catch((e) => { console.error('bot:', e.message); process.exitCode = 1; });
-}
+if (process.argv[1] === fileURLToPath(import.meta.url)) app.listen(env.PORT || 3000, '0.0.0.0', () => console.log(`Portaria EFCSYS na porta ${env.PORT || 3000}`));

@@ -148,16 +148,3 @@ test('fluxo: troca de senha, redefinição pelo admin e logout derrubam sessão'
   assert.equal((await post('/api/building/signature', { value: 'x' }, as('s'))).status, 403);
   assert.equal((await post('/api/building/signature', { value: 'by: efcsys' }, as('m'))).status, 200);
 });
-test('fluxo: ciclo do bot com a fila real do banco', flow, async () => {
-  const { processarFila } = await import('./bot/enviar.js');
-  const enviados = [];
-  await post('/api/parcels/register', { requestId: crypto.randomUUID(), residentId: ids.res, apt: '101', type: 'Encomenda', description: 'Para o bot', sender: 'Correios', tracking: '', notes: '', photo: '' }, as('m'));
-  const r = await processarFila({
-    reservar: async (n, s) => (await q('SELECT * FROM public.reserve_notification_batch($1,$2,false)', [n, s])).rows,
-    confirmar: (b) => q('SELECT public.ack_notification($1,$2,$3,$4,$5,$6)', [b.id, b.lease_token, b.status, b.external_message_id ?? '', b.error_code ?? '', b.error_message ?? '']),
-    existe: async () => true, enviar: async (p, t) => { enviados.push(p); return 'WAID-1'; }, pausa: async () => {},
-  });
-  assert.ok(r.enviados >= 1 && enviados[0] === '5579999990000');
-  const { rows } = await q("SELECT state,message_id FROM notification_queue WHERE state='enviado' LIMIT 1");
-  assert.equal(rows[0].message_id, 'WAID-1');
-});

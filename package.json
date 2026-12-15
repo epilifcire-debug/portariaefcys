@@ -10,15 +10,13 @@
     "build:preview": "PREVIEW=1 vite build --outDir dist-preview",
     "start": "node server/index.js",
     "criar-master": "node server/criar-master.js",
-    "test": "node --test server/server.test.js server/bot/enviar.test.js"
+    "test": "node --test server/server.test.js"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.2.5",
-    "@whiskeysockets/baileys": "^7.2.2",
     "express": "^4.21.2",
     "fast-png": "^6.2.0",
     "pg": "^8.23.1",
-    "pino": "^10.4.0",
     "qrcode": "^1.5.4",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",

@@ -20,17 +20,14 @@ MASTER_PASSWORD='uma senha forte' npm run criar-master -- epilif.cire@gmail.com 
 Sem `MASTER_PASSWORD`, gera uma senha provisória e mostra uma única vez. Troque em Configurações > Minha senha.
 
 ## Variáveis (`.env.example`)
-`DATABASE_URL`, `DATABASE_SSL`, `WHATSAPP_BOT_TOKEN`, `PORT`, `MODE`, `SEND_ENABLED`. Nada vai para o navegador.
+`DATABASE_URL`, `DATABASE_SSL`, `WHATSAPP_BOT_TOKEN`, `PORT`. Nada vai para o navegador.
 
 ## Publicar (Shard Cloud)
 Via GitHub + `Dockerfile` (porta em `PORT`, saúde em `/health`). O banco é privado: só apps da Shard o alcançam, então o teste real é feito depois do deploy.
 
-## WhatsApp (bot na Shard, mesmo repositório e mesma imagem)
-- `MODE=bot` em um segundo app da Shard (mesmo repo/Dockerfile, mesmas `DATABASE_URL`), ou `MODE=all` para rodar site e bot juntos.
-- O bot lê a fila direto do banco, envia 1 mensagem a cada 3–7 s e confirma cada envio. A sessão fica no Postgres (`whatsapp_auth`): deploy e reinício não pedem novo QR.
-- Conectar: entre como Master, Configurações > WhatsApp, escaneie o QR (WhatsApp > Aparelhos conectados).
-- `SEND_ENABLED=false` (padrão): só conecta. Ligue `true` depois de testar. Use chip dedicado: Baileys é não oficial e há risco de banimento.
-- Bots externos continuam possíveis pela API da fila (`/api/public/whatsapp/queue/reserve|ack`, com dry-run).
+## WhatsApp
+O envio é feito pelo bot, em outro repositório e outro app da Shard: [portaria-bot](https://github.com/epilifcire-debug/portaria-bot) (mesmo `DATABASE_URL`). Aqui ficam a fila, o QR Code e o status (Master: Configurações > WhatsApp). A tabela de sessão/estado é criada por `db/04-whatsapp.sql` (o bot também a cria sozinho).
+Bots externos continuam possíveis pela API da fila (`/api/public/whatsapp/queue/reserve|ack`, com dry-run).
 
 ## Como funciona
 - Regras de negócio e permissões ficam nas funções SQL (`SECURITY DEFINER`); o servidor define o usuário da transação e confere o papel de cada rota.
@@ -40,5 +37,5 @@ Via GitHub + `Dockerfile` (porta em `PORT`, saúde em `/health`). O banco é pri
 
 ## Pendente
 - Leitura da etiqueta por IA (a tela oferece o preenchimento manual).
-- Conexão real do bot com o WhatsApp: o ciclo de envio foi testado com WhatsApp simulado e fila real; a conexão por QR só pode ser validada na Shard.
+- Conexão real do bot com o WhatsApp: só pode ser validada na Shard (ver repo do bot).
 - Arquivos enviados e nunca finalizados (ex.: foto tirada e recebimento abandonado) ficam no banco; limpeza periódica não implementada.

@@ -226,7 +226,7 @@ function WhatsAppCard() {
           <p className="row"><Badge cls={tom}>{rotulo}</Badge>{s?.phone && <span className="small muted">Número {s.phone}</span>}</p>
           {s?.status === 'aguardando_qr' && (s.qr
             ? <><img src={s.qr} alt="QR Code para conectar o WhatsApp" width="260" height="260" style={{ background: '#fff', padding: 8, borderRadius: 12, border: '1px solid var(--border)' }} /><p className="small muted">No celular: WhatsApp &gt; Aparelhos conectados &gt; Conectar um aparelho. O código troca sozinho a cada poucos segundos.</p></>
-            : <p className="small muted">{api.demo ? 'No sistema real, o QR Code aparece aqui.' : 'Aguardando o bot gerar o QR Code. Confirme que o bot está rodando (MODE=bot ou all).'}</p>)}
+            : <p className="small muted">{api.demo ? 'No sistema real, o QR Code aparece aqui.' : 'Aguardando o bot gerar o QR Code. Confirme que o app do bot (portaria-bot) está rodando na Shard.'}</p>)}
           {s && <p className="small muted">Fila: {['pendente', 'processando', 'enviado', 'falhou'].map((k) => `${s.fila?.[k] ?? 0} ${k === 'pendente' ? 'pendentes' : k === 'processando' ? 'em envio' : k === 'enviado' ? 'enviados' : 'com falha'}`).join(' · ')}</p>}
         </>
       )}
