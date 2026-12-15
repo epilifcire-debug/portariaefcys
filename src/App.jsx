@@ -9,7 +9,6 @@ import { Shell } from './components/Shell.jsx';
 import { ErrorScreen, UpdatePrompt } from './components/System.jsx';
 import { ToastProvider } from './components/ui.jsx';
 import Login from './pages/Login.jsx';
-import ResetPassword from './pages/ResetPassword.jsx';
 import Home from './pages/Home.jsx';
 import Parcels from './pages/Parcels.jsx';
 import NewReceiving from './pages/NewReceiving.jsx';
@@ -60,7 +59,6 @@ export default function App() {
         <Router>
           <Routes>
             <Route path="/login" element={<Login />} />
-            <Route path="/reset-password" element={<ResetPassword />} />
             {api.demo && <Route path="/previa-erro" element={<ErrorScreen kind="erro" detail="Exemplo de detalhe técnico (somente no preview)" onRetry={() => history.back()} />} />}
             {api.demo && <Route path="/previa-offline" element={<ErrorScreen kind="offline" onRetry={() => history.back()} />} />}
             <Route element={<Guard><Shell /></Guard>}>

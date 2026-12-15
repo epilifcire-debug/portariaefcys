@@ -1,25 +1,37 @@
 # Portaria EFCSYS
 
-Controle de encomendas da portaria do condomínio. React + Vite (PWA) com API Node (Express) e Supabase (Postgres, Auth, Storage).
+Controle de encomendas da portaria do condomínio. React + Vite (PWA) e API Node (Express) sobre o **Postgres da Shard Cloud** (sem Supabase). Login próprio com sessão por cookie httpOnly; fotos e assinaturas ficam no próprio banco.
 
 ## Rodar
 ```
 npm install
-npm run dev            # sem VITE_SUPABASE_URL roda em modo demonstração (dados fictícios)
-npm run build && npm start
+npm run dev:demo       # modo demonstração, dados fictícios, sem servidor
 npm run build:preview  # arquivo único navegável em dist-preview/index.html
-npm test
+npm run build && npm start   # app real (precisa de DATABASE_URL)
+npm test               # bot/dry-run sempre; fluxo completo se TEST_DATABASE_URL apontar para um banco com o esquema
 ```
 
-## Configurar (modo real)
-1. Crie um projeto Supabase e rode, nesta ordem, no SQL Editor: `supabase/01-banco-de-dados.sql`, `supabase/03-usuarios-e-reenvio.sql` (o `02-dados-exemplo.sql` é opcional, só para testes).
-2. Auth: crie epilif.cire@gmail.com (Auto Confirm) e rode `supabase/04-admin-master-eric.sql` para virar Administrador Master.
-3. Copie `.env.example` para `.env` e preencha as variáveis (nomes em `.env.example`). A chave `SUPABASE_SERVICE_ROLE_KEY` e o `WHATSAPP_BOT_TOKEN` ficam só no servidor.
-4. Em Auth, desative "Confirm email" se quiser cadastro sem confirmação.
+## Banco (Postgres da Shard)
+Rode no banco, nesta ordem, com o usuário dono: `db/01-schema.sql`, `db/02-sistema.sql`, `db/03-seed-predio.sql` (prédio e 48 unidades, obrigatório).
+Depois crie o Administrador Master (uma vez), com a `DATABASE_URL` configurada:
+```
+MASTER_PASSWORD='uma senha forte' npm run criar-master -- epilif.cire@gmail.com eric "Eric Filipe"
+```
+Sem `MASTER_PASSWORD`, gera uma senha provisória e mostra uma única vez. Troque em Configurações > Minha senha.
+
+## Variáveis (`.env.example`)
+`DATABASE_URL`, `DATABASE_SSL`, `WHATSAPP_BOT_TOKEN`, `PORT`. Nada vai para o navegador.
 
 ## Publicar (Shard Cloud)
-Via GitHub + `Dockerfile` (porta em `PORT`, saúde em `/health`). Defina as variáveis no painel; `VITE_*` entram no build.
+Via GitHub + `Dockerfile` (porta em `PORT`, saúde em `/health`). O banco é privado: só apps da Shard o alcançam, então o teste real é feito depois do deploy.
 
-## Pendente nesta fase
+## Como funciona
+- Regras de negócio e permissões ficam nas funções SQL (`SECURITY DEFINER`); o servidor define o usuário da transação e confere o papel de cada rota.
+- Perfis: porteiro, síndico, administrador master. Moradores não têm login.
+- Senhas com scrypt; sessão de 14 dias; limite de 8 tentativas de login por 10 min por IP e usuário (em memória, instância única).
+- Esqueci a senha: sem e-mail transacional, o síndico/administrador redefine em Usuários.
+
+## Pendente
 - Leitura da etiqueta por IA (a tela oferece o preenchimento manual).
 - Envio real de WhatsApp: a fila existe (`/api/public/whatsapp/queue/reserve|ack`, com dry-run), o envio fica desligado.
+- Arquivos enviados e nunca finalizados (ex.: foto tirada e recebimento abandonado) ficam no banco; limpeza periódica não implementada.

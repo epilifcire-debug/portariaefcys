@@ -1,5 +1,6 @@
 import { timingSafeEqual } from 'node:crypto';
 import { handleDryRun } from './dry-run.js';
+import { q } from './db.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const str = (v, max) => typeof v === 'string' && v.trim().length > 0 && v.length <= max;
@@ -13,7 +14,7 @@ function authorized(req) {
   return a.length === b.length && timingSafeEqual(a, b) ? null : [401, { success: false, error: 'unauthorized' }];
 }
 
-export const botQueue = (admin, action) => async (req, res) => {
+export const botQueue = (action) => async (req, res) => {
   res.set('Cache-Control', 'no-store');
   const send = ([code, body]) => res.status(code).json(body);
   const denied = authorized(req);
@@ -24,16 +25,14 @@ export const botQueue = (admin, action) => async (req, res) => {
     if (action === 'reserve') {
       const { batch_size: n, lease_seconds: s } = b;
       if (!Number.isInteger(n) || n < 1 || n > 20 || !Number.isInteger(s) || s < 30 || s > 600) return send([400, { success: false, error: 'invalid_request' }]);
-      const { data, error } = await admin().rpc('reserve_notification_batch', { _batch_size: n, _lease_seconds: s, _test_only: req.get('x-queue-test-mode') === 'true' });
-      if (error) return send([503, { success: false, error: 'queue_unavailable' }]);
-      return send([200, { success: true, reserved_until: data?.[0]?.lease_until ?? null, items: (data ?? []).map((q) => ({ id: q.id, lease_token: q.lease_token, reserved_until: q.lease_until, phone: q.phone, message: q.message, dedup_key: q.dedup_key, attempts: q.attempts, is_test: q.is_test })) }]);
+      const { rows } = await q('SELECT * FROM public.reserve_notification_batch($1,$2,$3)', [n, s, req.get('x-queue-test-mode') === 'true']);
+      return send([200, { success: true, reserved_until: rows[0]?.lease_until ?? null, items: rows.map((r) => ({ id: r.id, lease_token: r.lease_token, reserved_until: r.lease_until, phone: r.phone, message: r.message, dedup_key: r.dedup_key, attempts: r.attempts, is_test: r.is_test })) }]);
     }
     if (!UUID.test(b.id) || !UUID.test(b.lease_token)) return send([400, { success: false, error: 'invalid_request' }]);
     const sent = b.status === 'sent' && str(b.external_message_id, 250);
     const failed = b.status === 'failed' && str(b.error_code, 100) && str(b.error_message, 900);
     if (!sent && !failed) return send([400, { success: false, error: 'invalid_request' }]);
-    const { data, error } = await admin().rpc('ack_notification', { _id: b.id, _lease_token: b.lease_token, _status: b.status, _external_message_id: sent ? b.external_message_id : '', _error_code: failed ? b.error_code : '', _error_message: failed ? b.error_message : '' });
-    if (error) return send([503, { success: false, error: 'queue_unavailable' }]);
-    return send([data?.success ? 200 : 409, data]);
-  } catch { return send([503, { success: false, error: 'queue_unavailable' }]); }
+    const { rows } = await q('SELECT public.ack_notification($1,$2,$3,$4,$5,$6) AS r', [b.id, b.lease_token, b.status, sent ? b.external_message_id : '', failed ? b.error_code : '', failed ? b.error_message : '']);
+    return send([rows[0].r?.success ? 200 : 409, rows[0].r]);
+  } catch (e) { console.error('fila:', e.message); return send([503, { success: false, error: 'queue_unavailable' }]); }
 };

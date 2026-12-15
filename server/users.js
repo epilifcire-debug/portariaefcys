@@ -1,36 +1,34 @@
-import { SEM_EMAIL } from './const.js';
+import { tx } from './db.js';
+import { hashPassword } from './auth.js';
 
 const ROLES = ['porteiro', 'sindico', 'admin_master'];
 const USERNAME = /^[a-z0-9._-]{3,30}$/;
+export const SEM_EMAIL = '@sem-email.efcsys.com';
 
-// Cria/atualiza usuário. Sem e-mail: conta com e-mail sintético + senha provisória. Com e-mail: convite.
-export async function saveUser(admin, caller, role, d) {
+// Cria/atualiza usuário numa única transação: se a função SQL negar a permissão, nada é gravado.
+export async function saveUser(callerId, d) {
   const name = String(d.name ?? '').trim();
-  if (!name || name.length > 150 || !USERNAME.test(d.username ?? '') || !ROLES.includes(d.role)) return [400, { error: 'Dados do usuário inválidos.' }];
-  if (role === 'sindico' && d.role !== 'porteiro') return [403, { error: 'O síndico gerencia apenas porteiros.' }];
-  if (d.password && String(d.password).length < 8) return [400, { error: 'A senha precisa ter pelo menos 8 caracteres.' }];
-  let id = d.id;
   const email = String(d.email ?? '').trim().toLowerCase();
-  if (!id) {
-    if (!email && !d.password) return [400, { error: 'Sem e-mail, defina uma senha provisória.' }];
-    const taken = await admin.from('profiles').select('id').ilike('username', d.username).maybeSingle();
-    if (taken.data) return [409, { error: 'Esse nome de usuário já está em uso.' }];
-    const res = email
-      ? await admin.auth.admin.inviteUserByEmail(email, { redirectTo: `${process.env.APP_URL ?? ''}/reset-password` })
-      : await admin.auth.admin.createUser({ email: `${d.username}${SEM_EMAIL}`, password: d.password, email_confirm: true });
-    if (res.error || !res.data?.user) return [409, { error: 'Não foi possível criar a conta. O e-mail pode já estar em uso.' }];
-    id = res.data.user.id;
-    if (email && d.password) await admin.auth.admin.updateUserById(id, { password: d.password });
-  } else if (d.password) {
-    const r = await admin.auth.admin.updateUserById(id, { password: d.password });
-    if (r.error) return [400, { error: 'Não foi possível redefinir a senha.' }];
-  }
-  const { data: u } = await admin.auth.admin.getUserById(id);
-  const finalEmail = u?.user?.email;
-  if (!finalEmail) return [404, { error: 'Usuário não encontrado.' }];
-  // admin_save_user valida permissões pelo JWT de quem chama (auth.uid()).
-  const { error } = await caller.rpc('admin_save_user', { _id: id, _name: name, _email: finalEmail, _role: d.role, _active: d.active !== false });
-  if (error) return [403, { error: 'Você não tem permissão para esta alteração.' }];
-  const up = await admin.from('profiles').update({ username: d.username }).eq('id', id);
-  return up.error ? [409, { error: 'Esse nome de usuário já está em uso.' }] : [200, { ok: true, id }];
+  if (!name || name.length > 150 || !USERNAME.test(d.username ?? '') || !ROLES.includes(d.role) || (email && !/^\S+@\S+\.\S+$/.test(email))) return [400, { error: 'Dados do usuário inválidos.' }];
+  const pw = d.password ? String(d.password) : '';
+  if (pw && pw.length < 8) return [400, { error: 'A senha precisa ter pelo menos 8 caracteres.' }];
+  if (!d.id && !pw) return [400, { error: 'Defina uma senha provisória de pelo menos 8 caracteres.' }];
+  return tx(callerId, async (c) => {
+    let id = d.id, mail = email || `${d.username}${SEM_EMAIL}`;
+    if (!id) {
+      const { rows } = await c.query('INSERT INTO auth.users(email,password_hash) VALUES($1,$2) ON CONFLICT DO NOTHING RETURNING id', [mail, await hashPassword(pw)]);
+      if (!rows[0]) return [409, { error: 'Esse e-mail já está em uso.' }];
+      id = rows[0].id;
+    } else {
+      const cur = await c.query('SELECT email FROM auth.users WHERE id=$1', [id]);
+      if (!cur.rows[0]) return [404, { error: 'Usuário não encontrado.' }];
+      mail = cur.rows[0].email;
+    }
+    await c.query('SELECT public.admin_save_user($1,$2,$3,$4,$5)', [id, name, mail, d.role, d.active !== false]);
+    const un = await c.query('UPDATE profiles SET username=$2 WHERE id=$1 AND NOT EXISTS(SELECT 1 FROM profiles WHERE lower(username)=$2 AND id<>$1)', [id, d.username]);
+    if (!un.rowCount) return [409, { error: 'Esse nome de usuário já está em uso.' }];
+    if (d.id && pw) await c.query('UPDATE auth.users SET password_hash=$2 WHERE id=$1', [id, await hashPassword(pw)]);
+    if (d.id && (pw || d.active === false)) await c.query('DELETE FROM sessions WHERE user_id=$1', [id]);
+    return [200, { ok: true, id }];
+  });
 }

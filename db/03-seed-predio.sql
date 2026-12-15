@@ -1,5 +1,5 @@
 -- Portaria EFCSYS — seed mínimo obrigatório
--- Execute depois de 03-banco-de-dados.sql.
+-- Execute depois de 01-schema.sql e 02-sistema.sql (obrigatório: cria o prédio e as 48 unidades).
 -- Não contém moradores, recebimentos, telefones, usuários fictícios ou credenciais.
 
 BEGIN;
@@ -43,7 +43,7 @@ COMMIT;
 -- Esperado: 48, 48, 1, 12.
 --
 -- Demais seeds:
--- - Perfis e papéis de usuários: não existe seed. Criar conta real no Auth e usar
+-- - Perfis e papéis de usuários: não existe seed. Criar o Master com `npm run criar-master` (ver README).
 --   bootstrap_master uma única vez pelo fluxo administrativo documentado em 08.
 -- - Moradores: não existe seed. Cadastrar pela tela com Síndico ou Admin Master.
 -- - integration_state: não existe seed; a tabela real está vazia.

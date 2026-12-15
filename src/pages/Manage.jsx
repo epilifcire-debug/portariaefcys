@@ -112,20 +112,20 @@ function UserForm({ u, onClose, onSaved }) {
     ...(v.name.trim() ? {} : { name: 'Informe o nome completo.' }),
     ...(/^[a-z0-9._-]{3,30}$/.test(v.username) ? {} : { username: 'Use 3 a 30 letras minúsculas, números, ponto, hífen ou sublinhado.' }),
     ...(!v.email || /^\S+@\S+\.\S+$/.test(v.email) ? {} : { email: 'Use um e-mail como nome@dominio.com.' }),
-    ...(isNew && !v.email && v.password.length < 8 ? { password: 'Sem e-mail, defina uma senha provisória com 8 caracteres ou mais.' } : v.password && v.password.length < 8 ? { password: 'Use pelo menos 8 caracteres.' } : {}),
+    ...((isNew || v.password) && v.password.length < 8 ? { password: 'Use uma senha com 8 caracteres ou mais.' } : {}),
   }));
   const go = f.submit(async (v) => {
     setBusy(true);
-    try { await api.saveUser({ id: u.id, isNew, ...v, name: v.name.trim(), email: v.email.trim().toLowerCase() }); toast(isNew && v.email ? 'Convite enviado por e-mail.' : 'Usuário salvo.'); onSaved(); } catch (e) { toast(e.message, 'err'); setBusy(false); }
+    try { await api.saveUser({ id: u.id, isNew, ...v, name: v.name.trim(), email: v.email.trim().toLowerCase() }); toast('Usuário salvo.'); onSaved(); } catch (e) { toast(e.message, 'err'); setBusy(false); }
   });
   return (
     <Modal title={isNew ? 'Novo usuário' : 'Editar usuário'} onClose={onClose}>
       <form className="stack" onSubmit={go} noValidate>
         <Field label="Nome completo" error={f.shown('name')}><input {...f.props('name')} maxLength={150} /></Field>
         <Field label="Nome de usuário" error={f.shown('username')} hint="Usado para entrar, no lugar do e-mail."><input {...f.props('username')} autoCapitalize="none" onChange={(e) => f.set('username', e.target.value.toLowerCase())} /></Field>
-        <Field label="E-mail (opcional)" error={f.shown('email')} hint={isNew ? 'Com e-mail, a pessoa recebe um convite para criar a senha.' : undefined}><input {...f.props('email')} type="email" disabled={!isNew} /></Field>
+        <Field label="E-mail (opcional)" error={f.shown('email')} hint="Opcional. Pode entrar só com o nome de usuário."><input {...f.props('email')} type="email" disabled={!isNew} /></Field>
         <Field label="Perfil"><select {...f.props('role')} disabled={user.role === 'sindico'}>{Object.entries(ROLE_LABEL).filter(([k]) => user.role === 'admin_master' || k === 'porteiro').map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></Field>
-        <Field label={isNew ? 'Senha provisória' : 'Nova senha (opcional)'} error={f.shown('password')} hint={isNew ? 'Obrigatória quando não há e-mail.' : 'Preencha só para redefinir a senha desta pessoa.'}><input {...f.props('password')} type="password" autoComplete="new-password" /></Field>
+        <Field label={isNew ? 'Senha provisória' : 'Nova senha (opcional)'} error={f.shown('password')} hint={isNew ? 'A pessoa troca depois em Configurações.' : 'Preencha só para redefinir a senha desta pessoa.'}><input {...f.props('password')} type="password" autoComplete="new-password" /></Field>
         <label className="row"><input type="checkbox" checked={f.values.active} onChange={(e) => f.set('active', e.target.checked)} style={{ width: 22, height: 22 }} /> Conta ativa</label>
         <button className="btn" disabled={busy}>{busy ? 'Salvando…' : 'Salvar usuário'}</button>
       </form>
@@ -177,6 +177,7 @@ export function Settings() {
     <>
       <h1>Configurações</h1>
       <section className="card stack-s"><h2>Tema</h2><p className="small muted">Acompanha o dispositivo até você escolher.</p><div><button className="btn sec" onClick={toggleTheme}>Alternar tema claro/escuro</button></div></section>
+      <PasswordCard />
       <section className="card stack-s"><h2>Assinatura EFCsys</h2>
         {master ? (
           <form className="stack-s" onSubmit={save}><Field label="Assinatura exibida" hint="Padrão: by: efcsys. Vazio volta ao texto: Desenvolvido por EFCsys • Todos os direitos reservados."><input value={v} onChange={(e) => setV(e.target.value)} maxLength={150} /></Field><div><button className="btn" disabled={busy}>Salvar assinatura</button></div></form>
@@ -186,5 +187,22 @@ export function Settings() {
       {api.demo && <section className="card stack-s"><h2>Telas do sistema (só no preview)</h2><p className="small muted">Para revisar o visual das telas que só aparecem em situações especiais.</p>
         <div className="row"><button className="btn sec" onClick={() => nav('/pagina-que-nao-existe')}>Ver tela 404</button><button className="btn sec" onClick={() => nav('/previa-erro')}>Ver tela de erro</button><button className="btn sec" onClick={() => nav('/previa-offline')}>Ver tela offline</button><button className="btn sec" onClick={showUpdate}>Ver aviso de atualização</button></div></section>}
     </>
+  );
+}
+
+function PasswordCard() {
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const f = useForm({ current: '', next: '' }, (v) => ({ ...(v.current ? {} : { current: 'Informe a senha atual.' }), ...(v.next.length >= 8 ? {} : { next: 'Use uma senha com 8 caracteres ou mais.' }) }));
+  const go = f.submit(async (v) => {
+    setBusy(true);
+    try { await api.changePassword(v.current, v.next); toast('Senha alterada.'); f.reset(); } catch (e) { toast(e.message, 'err'); }
+    setBusy(false);
+  });
+  return (
+    <section className="card"><form className="stack-s" onSubmit={go} noValidate><h2>Minha senha</h2>
+      <Field label="Senha atual" error={f.shown('current')}><input {...f.props('current')} type="password" autoComplete="current-password" /></Field>
+      <Field label="Nova senha" error={f.shown('next')}><input {...f.props('next')} type="password" autoComplete="new-password" /></Field>
+      <div><button className="btn" disabled={busy}>{busy ? 'Salvando…' : 'Alterar senha'}</button></div></form></section>
   );
 }

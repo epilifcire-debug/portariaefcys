@@ -3,9 +3,6 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 COPY . .
-# VITE_* são lidos no build: defina-os como variáveis de build na hospedagem.
-ARG VITE_SUPABASE_URL
-ARG VITE_SUPABASE_PUBLISHABLE_KEY
 RUN npm run build && npm prune --omit=dev
 
 FROM node:22-slim

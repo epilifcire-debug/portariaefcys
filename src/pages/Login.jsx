@@ -17,28 +17,20 @@ export default function Login() {
   const [mode, setMode] = useState('login'); // login | reset
   const [show, setShow] = useState(false);
   const [error, setError] = useState('');
-  const [info, setInfo] = useState('');
   const [busy, setBusy] = useState(false);
   const entrando = useRef(false);
 
   const fl = useForm({ id: '', pw: '' }, (v) => ({ ...(v.id.trim() ? {} : { id: 'Informe seu usuário ou e-mail.' }), ...(v.pw ? {} : { pw: 'Informe sua senha.' }) }));
-  const fr = useForm({ email: '' }, (v) => (/^\S+@\S+\.\S+$/.test(v.email.trim()) ? {} : { email: 'Use um e-mail como nome@dominio.com.' }));
 
   useEffect(() => { card.current?.querySelector('input,button.btn')?.focus(); }, [mode]);
 
-  const trocar = (m) => { setError(''); setInfo(''); transicaoTroca(card.current, { tipo: TIPO, onMeio: () => setMode(m) }); };
+  const trocar = (m) => { setError(''); transicaoTroca(card.current, { tipo: TIPO, onMeio: () => setMode(m) }); };
   const entrarNoPainel = (u) => transicaoTela(TIPO, () => { setUser(u); nav('/', { replace: true }); }, { cores: cores() });
 
   const entrar = fl.submit(async (v) => {
     setBusy(true); setError(''); entrando.current = true;
     try { const u = await api.login(v.id.trim(), v.pw); await entrarNoPainel(u); }
     catch (e) { entrando.current = false; setError(e.message); setBusy(false); }
-  });
-  const recuperar = fr.submit(async (v) => {
-    setBusy(true); setError('');
-    try { await api.requestReset(v.email.trim()); setInfo('Se o e-mail estiver cadastrado, você receberá as instruções.'); }
-    catch { setError('Não foi possível solicitar a recuperação. Tente novamente.'); }
-    setBusy(false);
   });
   const demo = async (role) => { setBusy(true); entrando.current = true; const u = await api.demoLogin(role); await entrarNoPainel(u); };
 
@@ -47,7 +39,7 @@ export default function Login() {
     <div className="login">
       <div className="card" ref={card}>
         <img className="logo" src={logo} alt="Portaria EFCSYS" />
-        <div className="stack-s"><h1>Port Saint John 508</h1><p className="lead">{mode === 'login' ? 'Bem-vindo à portaria. Acesse sua conta.' : 'Informe seu e-mail para receber o link de nova senha.'}</p></div>
+        <div className="stack-s"><h1>Port Saint John 508</h1><p className="lead">{mode === 'login' ? 'Bem-vindo à portaria. Acesse sua conta.' : 'Como recuperar o acesso.'}</p></div>
         {mode === 'login' ? (
           <form className="stack" onSubmit={entrar} noValidate>
             <Field label="Usuário ou e-mail" error={fl.shown('id')}><input {...fl.props('id')} autoComplete="username" autoCapitalize="none" /></Field>
@@ -59,13 +51,10 @@ export default function Login() {
             <button type="button" className="btn sec" onClick={() => trocar('reset')}>Esqueci minha senha</button>
           </form>
         ) : (
-          <form className="stack" onSubmit={recuperar} noValidate>
-            <Field label="E-mail" error={fr.shown('email')} hint="Quem não tem e-mail cadastrado deve pedir a nova senha ao síndico."><input {...fr.props('email')} type="email" autoComplete="email" /></Field>
-            {error && <p role="alert" className="field"><span className="err">{error}</span></p>}
-            {info && <p role="status" className="small">{info}</p>}
-            <button className="btn" disabled={busy}>Enviar link de recuperação</button>
-            <button type="button" className="btn sec" onClick={() => trocar('login')}>Voltar para o login</button>
-          </form>
+          <div className="stack">
+            <p>A senha é redefinida pelo síndico ou pelo administrador. Peça a nova senha provisória e troque-a depois em Configurações.</p>
+            <button type="button" className="btn" onClick={() => trocar('login')}>Voltar para o login</button>
+          </div>
         )}
         {api.demo && mode === 'login' && (
           <div className="demoqk"><p className="meta">Preview: entre com um perfil de demonstração.</p>

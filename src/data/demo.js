@@ -41,8 +41,7 @@ export function createDemo() {
     async login() { throw new Error('No preview, use os botões de perfil.'); },
     async demoLogin(role) { me = users.find((u) => u.role === role); return me; },
     async logout() { me = null; },
-    async requestReset() { await wait(300); },
-    async setPassword() { await wait(300); },
+    async changePassword() { await wait(300); },
     async units() { return UNITS; },
     async residents() { await wait(250); return residents.map((r) => ({ ...r })); },
     async stats() {
