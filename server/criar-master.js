@@ -9,8 +9,8 @@ const [email, username, name] = process.argv.slice(2);
 if (!email || !username) { console.error('Uso: node server/criar-master.js <email> <usuario> [nome]'); process.exit(1); }
 const pw = process.env.MASTER_PASSWORD || randomBytes(9).toString('base64url');
 try {
-  const { rows } = await q('INSERT INTO auth.users(email,password_hash) VALUES($1,$2) RETURNING id', [email.toLowerCase(), await hashPassword(pw)]);
-  await q('SELECT public.bootstrap_master($1,$2)', [rows[0].id, email]);
+  const { rows } = await q('INSERT INTO portaria.users(email,password_hash) VALUES($1,$2) RETURNING id', [email.toLowerCase(), await hashPassword(pw)]);
+  await q('SELECT portaria.bootstrap_master($1,$2)', [rows[0].id, email]);
   await q('UPDATE profiles SET name=$2, username=$3 WHERE id=$1', [rows[0].id, name || username, username.toLowerCase()]);
   console.log(`Master criado: ${email} (usuário ${username})`);
   if (!process.env.MASTER_PASSWORD) console.log(`Senha provisória (anote agora, não será mostrada de novo): ${pw}`);

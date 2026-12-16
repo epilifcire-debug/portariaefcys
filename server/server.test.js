@@ -51,9 +51,9 @@ const upload = (who, bucket, body, type) => fetch(`${base}/api/uploads/${bucket}
 let ids = {};
 
 test('fluxo: master, login por usuário e e-mail, erros genéricos', flow, async () => {
-  await q('TRUNCATE auth.users CASCADE');
-  const { rows } = await q('INSERT INTO auth.users(email,password_hash) VALUES($1,$2) RETURNING id', ['eric@teste.com', await hashPassword('senha-forte-1')]);
-  await q('SELECT public.bootstrap_master($1,$2)', [rows[0].id, 'eric@teste.com']);
+  await q('TRUNCATE portaria.users CASCADE');
+  const { rows } = await q('INSERT INTO portaria.users(email,password_hash) VALUES($1,$2) RETURNING id', ['eric@teste.com', await hashPassword('senha-forte-1')]);
+  await q('SELECT portaria.bootstrap_master($1,$2)', [rows[0].id, 'eric@teste.com']);
   await q("UPDATE profiles SET name='Eric',username='eric' WHERE id=$1", [rows[0].id]);
   assert.equal((await login('m', 'eric', 'errada')).status, 401);
   assert.equal((await login('m', 'naoexiste', 'senha-forte-1')).status, 401);

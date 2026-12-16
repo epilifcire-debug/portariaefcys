@@ -27,6 +27,7 @@ Via GitHub + `Dockerfile` (porta em `PORT`, saúde em `/health`). O banco é pri
 
 ## WhatsApp
 O envio é feito pelo bot, em outro repositório e outro app da Shard: [portaria-bot](https://github.com/epilifcire-debug/portaria-bot) (mesmo `DATABASE_URL`). Aqui ficam a fila, o QR Code e o status (Master: Configurações > WhatsApp). A tabela de sessão/estado é criada por `db/04-whatsapp.sql` (o bot também a cria sozinho).
+Todas as tabelas e funções ficam no esquema `portaria` (o banco `efcsys` da Shard é compartilhado, um esquema por app).
 Bots externos continuam possíveis pela API da fila (`/api/public/whatsapp/queue/reserve|ack`, com dry-run).
 
 ## Como funciona

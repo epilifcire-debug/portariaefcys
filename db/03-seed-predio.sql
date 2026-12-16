@@ -1,3 +1,4 @@
+SET search_path = portaria;
 -- Portaria EFCSYS — seed mínimo obrigatório
 -- Execute depois de 01-schema.sql e 02-sistema.sql (obrigatório: cria o prédio e as 48 unidades).
 -- Não contém moradores, recebimentos, telefones, usuários fictícios ou credenciais.
@@ -5,7 +6,7 @@
 BEGIN;
 
 WITH building_seed AS (
-  INSERT INTO public.building (singleton, name, address_number, signature)
+  INSERT INTO portaria.building (singleton, name, address_number, signature)
   VALUES (true, 'Port Saint John', '508', 'by: efcsys')
   ON CONFLICT (singleton) DO UPDATE SET
     name = EXCLUDED.name,
@@ -16,7 +17,7 @@ WITH building_seed AS (
 ), positions AS (
   SELECT generate_series(1, 4) AS position
 )
-INSERT INTO public.units (building_id, apartment, floor, position)
+INSERT INTO portaria.units (building_id, apartment, floor, position)
 SELECT
   building_seed.id,
   (floors.floor * 100 + positions.position)::text,
@@ -39,7 +40,7 @@ COMMIT;
 --        count(DISTINCT apartment) AS apartamentos_distintos,
 --        min(floor) AS primeiro_andar,
 --        max(floor) AS ultimo_andar
--- FROM public.units;
+-- FROM portaria.units;
 -- Esperado: 48, 48, 1, 12.
 --
 -- Demais seeds:

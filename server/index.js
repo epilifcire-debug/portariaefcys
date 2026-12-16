@@ -32,7 +32,7 @@ app.post('/api/auth/login', async (req, res) => {
   const key = `${req.ip}|${id}`;
   if (blocked(key)) return res.status(429).json({ error: 'Muitas tentativas. Aguarde alguns minutos e tente de novo.' });
   try {
-    const { rows } = await q(`SELECT u.id, u.password_hash FROM auth.users u JOIN profiles p ON p.id=u.id JOIN user_roles r ON r.user_id=u.id
+    const { rows } = await q(`SELECT u.id, u.password_hash FROM portaria.users u JOIN profiles p ON p.id=u.id JOIN user_roles r ON r.user_id=u.id
       WHERE p.active AND (lower(u.email)=$1 OR lower(p.username)=$1)`, [id]);
     if (!(await checkPassword(password, rows[0]?.password_hash)) || !rows[0]) { tries.get(key).push(Date.now()); return res.status(401).json({ error: 'Usuário ou senha incorretos.' }); }
     tries.delete(key);
@@ -70,20 +70,20 @@ app.post('/api/auth/logout', async (req, res) => { await closeSession(req, res).
 post('/api/auth/password', ANY, async (u, req) => {
   const { current, next } = req.body ?? {};
   if (typeof next !== 'string' || next.length < 8) return [400, { error: 'A nova senha precisa ter pelo menos 8 caracteres.' }];
-  const { rows } = await q('SELECT password_hash FROM auth.users WHERE id=$1', [u.id]);
+  const { rows } = await q('SELECT password_hash FROM portaria.users WHERE id=$1', [u.id]);
   if (!(await checkPassword(String(current ?? ''), rows[0]?.password_hash))) return [403, { error: 'A senha atual está incorreta.' }];
-  await q('UPDATE auth.users SET password_hash=$2 WHERE id=$1', [u.id, await hashPassword(next)]);
+  await q('UPDATE portaria.users SET password_hash=$2 WHERE id=$1', [u.id, await hashPassword(next)]);
   return { ok: true };
 });
 
 get('/api/residents', ANY, async () => (await q('SELECT id,name,apartment,whatsapp,active FROM residents ORDER BY name')).rows.map((r) => ({ id: r.id, name: r.name, apt: r.apartment, phone: r.whatsapp || '', active: r.active })));
 post('/api/residents/save', MGR, async (u, req) => {
   const d = req.body ?? {};
-  await call(u, 'SELECT public.save_resident($1,$2,$3,$4,$5)', [d.id || crypto.randomUUID(), d.name, d.apt, d.phone, d.active !== false]);
+  await call(u, 'SELECT portaria.save_resident($1,$2,$3,$4,$5)', [d.id || crypto.randomUUID(), d.name, d.apt, d.phone, d.active !== false]);
   return { ok: true };
 });
 
-get('/api/stats', ANY, async (u) => (await call(u, 'SELECT public.dashboard_stats() AS s'))[0].s);
+get('/api/stats', ANY, async (u) => (await call(u, 'SELECT portaria.dashboard_stats() AS s'))[0].s);
 get('/api/pending-by-unit', ANY, async () => Object.fromEntries((await q("SELECT apartment, count(*)::int n FROM parcels WHERE status='aguardando_retirada' GROUP BY 1")).rows.map((r) => [r.apartment, r.n])));
 
 post('/api/parcels/page', ANY, async (u, req) => {
@@ -91,7 +91,7 @@ post('/api/parcels/page', ANY, async (u, req) => {
   if (f.start && f.end && f.start > f.end) return [400, { error: 'A data final deve ser posterior à inicial.' }];
   const st = { pending: 'aguardando_retirada', done: 'retirado', cancelled: 'cancelado' }[f.status] || '';
   const ty = f.type === 'Encomenda' ? 'encomenda' : f.type === 'Item deixado por morador' ? 'item_deixado' : '';
-  const raw = (await call(u, 'SELECT public.parcel_page($1,$2,$3,$4,$5,$6,$7,$8,$9) AS r', [f.offset ?? 0, f.limit ?? 20, f.search ?? '', st, ty, f.apt ?? '', f.start ?? '', f.end ?? '', !!f.history]))[0].r;
+  const raw = (await call(u, 'SELECT portaria.parcel_page($1,$2,$3,$4,$5,$6,$7,$8,$9) AS r', [f.offset ?? 0, f.limit ?? 20, f.search ?? '', st, ty, f.apt ?? '', f.start ?? '', f.end ?? '', !!f.history]))[0].r;
   const ids = raw.rows.map((p) => p.id);
   const notif = (await q('SELECT parcel_id,state,phone,message FROM notification_queue WHERE parcel_id=ANY($1)', [ids])).rows;
   const items = (await q('SELECT parcel_id,withdrawal_id FROM withdrawal_items WHERE parcel_id=ANY($1)', [ids])).rows;
@@ -108,15 +108,15 @@ post('/api/parcels/page', ANY, async (u, req) => {
 });
 post('/api/parcels/register', OPS, async (u, req) => {
   const d = req.body ?? {};
-  const id = (await call(u, 'SELECT public.register_parcel($1,$2,$3,$4,$5,$6,$7,$8,$9) AS id', [d.requestId, d.residentId, d.apt, d.type === 'Encomenda' ? 'encomenda' : 'item_deixado', d.description, d.sender, d.tracking ?? '', d.notes ?? '', d.photo ?? '']))[0].id;
+  const id = (await call(u, 'SELECT portaria.register_parcel($1,$2,$3,$4,$5,$6,$7,$8,$9) AS id', [d.requestId, d.residentId, d.apt, d.type === 'Encomenda' ? 'encomenda' : 'item_deixado', d.description, d.sender, d.tracking ?? '', d.notes ?? '', d.photo ?? '']))[0].id;
   const r = (await q('SELECT p.protocol, n.state FROM parcels p LEFT JOIN notification_queue n ON n.parcel_id=p.id WHERE p.id=$1', [id])).rows[0];
   return { protocol: r.protocol, notification: r.state ?? 'pendente' };
 });
-post('/api/parcels/cancel', OPS, async (u, req) => { await call(u, 'SELECT public.cancel_parcel($1,$2)', [req.body?.id, req.body?.reason]); return { ok: true }; });
-post('/api/parcels/resend', OPS, async (u, req) => { await call(u, 'SELECT public.resend_notification($1)', [req.body?.id]); return { ok: true }; });
+post('/api/parcels/cancel', OPS, async (u, req) => { await call(u, 'SELECT portaria.cancel_parcel($1,$2)', [req.body?.id, req.body?.reason]); return { ok: true }; });
+post('/api/parcels/resend', OPS, async (u, req) => { await call(u, 'SELECT portaria.resend_notification($1)', [req.body?.id]); return { ok: true }; });
 post('/api/withdrawals/complete', OPS, async (u, req) => {
   const d = req.body ?? {};
-  return { id: (await call(u, 'SELECT public.complete_withdrawal($1,$2,$3,$4,$5,$6) AS id', [d.requestId, d.ids, d.receiver, !!d.third, d.authorization ?? '', d.signature]))[0].id };
+  return { id: (await call(u, 'SELECT portaria.complete_withdrawal($1,$2,$3,$4,$5,$6) AS id', [d.requestId, d.ids, d.receiver, !!d.third, d.authorization ?? '', d.signature]))[0].id };
 });
 get('/api/receipts/:id', ANY, async (u, req) => {
   const r = (await q('SELECT snapshot FROM receipts WHERE withdrawal_id=$1', [req.params.id])).rows[0];
@@ -140,7 +140,7 @@ get('/api/users', MGR, async (u) => (await q(`SELECT p.id,p.name,p.username,p.em
   .map((x) => ({ ...userShape(x), active: x.active })));
 post('/api/users/save', MGR, (u, req) => saveUser(u.id, req.body ?? {}));
 get('/api/building', ANY, async () => (await q('SELECT name,signature FROM building')).rows[0]);
-post('/api/building/signature', ['admin_master'], async (u, req) => { await call(u, 'SELECT public.save_building_signature($1)', [req.body?.value]); return { ok: true }; });
+post('/api/building/signature', ['admin_master'], async (u, req) => { await call(u, 'SELECT portaria.save_building_signature($1)', [req.body?.value]); return { ok: true }; });
 
 // Estado do WhatsApp (só o Master): status e QR Code como imagem para escanear.
 get('/api/whatsapp', ['admin_master'], async () => {

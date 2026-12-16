@@ -5,10 +5,11 @@ export const db = () => (pool ??= new pg.Pool({
   connectionString: process.env.DATABASE_URL,
   ssl: process.env.DATABASE_SSL === 'true' ? { rejectUnauthorized: false } : undefined,
   max: 8,
+  options: '-c search_path=portaria',
 }));
 export const q = (text, params) => db().query(text, params);
 
-// Transação em nome de um usuário: as funções SQL leem auth.uid() de app.user_id.
+// Transação em nome de um usuário: as funções SQL leem portaria.uid() de app.user_id.
 export async function tx(userId, fn) {
   const c = await db().connect();
   try {
