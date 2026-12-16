@@ -13,14 +13,15 @@ npm test               # bot/dry-run sempre; fluxo completo se TEST_DATABASE_URL
 
 ## Banco (Postgres da Shard)
 Rode no banco, nesta ordem, com o usuário dono: `db/01-schema.sql`, `db/02-sistema.sql`, `db/03-seed-predio.sql` (prédio e 48 unidades, obrigatório) e `db/04-whatsapp.sql` (sessão do WhatsApp).
-Depois crie o Administrador Master (uma vez), com a `DATABASE_URL` configurada:
+Administrador Master: no painel da Shard, defina `MASTER_PASSWORD` (e, se quiser, `MASTER_USERNAME`, `MASTER_EMAIL`, `MASTER_NAME`) e reinicie. Ao iniciar, se ainda não existir nenhum Master, o servidor cria o usuário (padrão `eric`). Depois do primeiro login, troque a senha e apague `MASTER_PASSWORD`.
+Ou crie pela linha de comando (uma vez), com a `DATABASE_URL` configurada:
 ```
 MASTER_PASSWORD='uma senha forte' npm run criar-master -- epilif.cire@gmail.com eric "Eric Filipe"
 ```
 Sem `MASTER_PASSWORD`, gera uma senha provisória e mostra uma única vez. Troque em Configurações > Minha senha.
 
 ## Variáveis (`.env.example`)
-`DATABASE_URL`, `DATABASE_SSL`, `WHATSAPP_BOT_TOKEN`, `PORT`. Nada vai para o navegador.
+`DATABASE_URL`, `DATABASE_SSL`, `WHATSAPP_BOT_TOKEN`, `PORT` e, no primeiro acesso, `MASTER_PASSWORD` (mais `MASTER_USERNAME`, `MASTER_EMAIL`, `MASTER_NAME`, opcionais). Nada vai para o navegador.
 
 ## Publicar (Shard Cloud)
 Via GitHub + `Dockerfile` (porta em `PORT`, saúde em `/health`). O banco é privado: só apps da Shard o alcançam, então o teste real é feito depois do deploy.

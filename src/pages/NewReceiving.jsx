@@ -78,7 +78,7 @@ export default function NewReceiving() {
           <Field label="Rastreamento (opcional)"><input {...f.props('tracking')} maxLength={100} /></Field>
           <Field label="Observações (opcional)"><textarea {...f.props('notes')} maxLength={2000} /></Field>
           {mode === 'manual' && <Field label="Foto (opcional)"><input type="file" accept="image/*" capture="environment" onChange={(e) => pickPhoto(e.target.files[0])} /></Field>}
-          {sel && <div className="card small"><b>Aviso que será enviado no WhatsApp</b><p className="muted" style={{ marginTop: 4 }}>{sel.phone ? mensagemAviso(f.values.type, sel.name, sel.apt) : 'Sem WhatsApp cadastrado: nenhum aviso será enviado.'}</p><p className="meta">Nenhuma mensagem é enviada neste momento do preview.</p></div>}
+          {sel && <div className="card small"><b>Aviso que será enviado no WhatsApp</b><p className="muted" style={{ marginTop: 4 }}>{sel.phone ? mensagemAviso(f.values.type, sel.name, sel.apt) : 'Sem WhatsApp cadastrado: nenhum aviso será enviado.'}</p>{api.demo && <p className="meta">Nenhuma mensagem é enviada neste momento do preview.</p>}</div>}
           <button className="btn" disabled={busy}>{busy ? 'Registrando…' : 'Confirmar recebimento'}</button>
         </form>
       )}

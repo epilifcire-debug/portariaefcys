@@ -27,7 +27,7 @@ export default function Home() {
       <section className="card flush" aria-busy={recent.loading}>
         <div style={{ padding: '14px 16px' }}><h2>Aguardando retirada</h2></div>
         {recent.loading ? (skel ? <ListSkeleton rows={3} /> : null) : recent.error ? <LoadError error={recent.error} onRetry={recent.reload} /> :
-          recent.data.rows.length === 0 ? <Empty title="Nada aguardando retirada" text="Quando uma encomenda chegar, ela aparece aqui para ser retirada."><Link className="btn" to="/novo-recebimento">Registrar recebimento</Link></Empty> :
+          recent.data.rows.length === 0 ? <Empty title="Nada aguardando retirada" text="Quando uma encomenda chegar, ela aparece aqui para ser retirada.">{canAct && <Link className="btn" to="/novo-recebimento">Registrar recebimento</Link>}</Empty> :
             <div className="list">{recent.data.rows.map((p) => <ParcelRow key={p.id} p={p} onOpen={() => setModal({ k: 'detail', p })} onWithdraw={canAct ? () => setModal({ k: 'collect', items: [p] }) : undefined} />)}</div>}
       </section>
       {modal?.k === 'detail' && <ParcelDetail p={modal.p} canAct={canAct} onClose={() => setModal(null)} onChanged={done} onReceipt={(id) => setModal({ k: 'receipt', id })} />}

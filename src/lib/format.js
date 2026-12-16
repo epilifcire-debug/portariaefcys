@@ -22,8 +22,9 @@ export const STATUS = {
   cancelled: { label: 'Cancelado', cls: 'err' },
 };
 export function notifInfo(p) {
-  if (!p.phone && !p.message) return { label: 'Sem WhatsApp', cls: '' };
   if (p.notification === 'enviado') return { label: 'Aviso enviado', cls: 'ok' };
+  if (!p.phone) return { label: 'Sem WhatsApp', cls: '' };
+  if (p.status === 'cancelled') return { label: 'Aviso cancelado', cls: '' };
   if (p.notification === 'falhou') return { label: 'Aviso falhou', cls: 'err' };
   if (p.notification === 'processando') return { label: 'Enviando aviso', cls: 'warn' };
   return { label: 'Aviso pendente', cls: 'warn' };

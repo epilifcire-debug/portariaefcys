@@ -136,7 +136,7 @@ function UserForm({ u, onClose, onSaved }) {
 /* Relatórios */
 export function Reports() {
   const hoje = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
-  const [f, setF] = useState({ start: new Date(Date.now() - 7 * 864e5).toLocaleDateString('sv-SE'), end: hoje, apt: '', status: 'all' });
+  const [f, setF] = useState({ start: new Date(Date.now() - 7 * 864e5).toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' }), end: hoje, apt: '', status: 'all' });
   const r = useAsync(() => api.parcelPage({ ...f, limit: 1, offset: 0 }), [f.start, f.end, f.apt, f.status]);
   const set = (k, v) => setF((s) => ({ ...s, [k]: v }));
   const s = r.data?.summary;

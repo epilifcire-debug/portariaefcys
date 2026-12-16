@@ -7,6 +7,7 @@ import { saveUser } from './users.js';
 import { q, tx } from './db.js';
 import { toDataURL } from 'qrcode';
 import { checkPassword, closeSession, hashPassword, openSession, sessionUser, userShape } from './auth.js';
+import { ensureMaster, purgeSessions } from './bootstrap.js';
 
 const env = process.env;
 export const app = express();
@@ -21,6 +22,7 @@ app.get('/health', (_, res) => res.json({ ok: true }));
 
 // Limite simples em memória: 8 tentativas por IP+usuário a cada 10 min (shortcut: instância única; usar Redis se escalar).
 const tries = new Map();
+setInterval(() => { for (const [k, t] of tries) if (!t.some((x) => Date.now() - x < 6e5)) tries.delete(k); }, 6e5).unref();
 const blocked = (k) => { const t = (tries.get(k) ?? []).filter((x) => Date.now() - x < 6e5); tries.set(k, t); return t.length >= 8; };
 
 app.post('/api/auth/login', async (req, res) => {
@@ -155,6 +157,10 @@ app.use('/api', (_, res) => res.status(404).json({ error: 'Não encontrado.' }))
 
 const dist = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist');
 app.use(express.static(dist, { index: false, setHeaders: (res, f) => { if (/(index\.html|sw\.js|version\.json|manifest\.webmanifest)$/.test(f)) res.set('Cache-Control', 'no-cache'); } }));
+app.get('/assets/*', (_, res) => res.status(404).type('text/plain').send('Arquivo não encontrado.')); // versão antiga pedindo arquivo que não existe mais: 404, não o index.html
 app.get('*', (_, res) => res.set('Cache-Control', 'no-cache').sendFile(path.join(dist, 'index.html'), (e) => e && res.status(404).send('App não compilado. Rode npm run build.')));
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) app.listen(env.PORT || 3000, '0.0.0.0', () => console.log(`Portaria EFCSYS na porta ${env.PORT || 3000}`));
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  app.listen(env.PORT || 3000, '0.0.0.0', () => console.log(`Portaria EFCSYS na porta ${env.PORT || 3000}`));
+  if (env.DATABASE_URL) { ensureMaster(); purgeSessions(); setInterval(purgeSessions, 36e5).unref(); }
+}
