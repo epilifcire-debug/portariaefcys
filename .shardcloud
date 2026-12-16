@@ -1,0 +1,6 @@
+DISPLAY_NAME=Portaria EFCSYS
+LANGUAGE=node
+CUSTOM_COMMAND=npm ci --include=dev --no-audit --no-fund && npm run build && node server/index.js
+MEMORY=1024
+VERSION=recommended
+SUBDOMAIN=portariaefcsys
