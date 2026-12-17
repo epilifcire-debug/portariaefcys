@@ -1,7 +1,7 @@
 {
   "name": "portaria-efcsys",
   "private": true,
-  "version": "1.0.4",
+  "version": "1.0.5",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -10,7 +10,7 @@
     "build:preview": "PREVIEW=1 vite build --outDir dist-preview",
     "start": "node server/index.js",
     "criar-master": "node server/criar-master.js",
-    "test": "node --test server/server.test.js"
+    "test": "node --test server/server.test.js server/etiqueta.test.js"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.2.5",

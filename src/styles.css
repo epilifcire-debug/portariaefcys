@@ -56,6 +56,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .field [aria-invalid="true"] { border-color: var(--err); }
 .field .err { color: var(--err); font-size: .875rem; }
 .field .hint { color: var(--muted); font-size: .8125rem; }
+.field.warn input, .field.warn select { border-color: var(--primary); box-shadow: 0 0 0 3px var(--highlight); }
+.field.warn .hint { color: var(--warn); font-weight: 500; }
+.leitura { background: var(--highlight); display: grid; gap: 6px; }
+.leitura dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0; }
+.leitura dt { color: var(--muted); } .leitura dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
 .pass { position: relative; } .pass input { padding-right: 76px; }
 .pass button { position: absolute; right: 4px; top: 4px; min-height: 36px; border: 0; background: none; color: var(--primary-strong); font-weight: 500; cursor: pointer; padding: 0 10px; }
 

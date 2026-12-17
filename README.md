@@ -21,7 +21,7 @@ MASTER_PASSWORD='uma senha forte' npm run criar-master -- seu-email@exemplo.com 
 Sem `MASTER_PASSWORD`, gera uma senha provisória e mostra uma única vez. Troque em Configurações > Minha senha.
 
 ## Variáveis (`.env.example`)
-`DATABASE_URL`, `DATABASE_SSL`, `WHATSAPP_BOT_TOKEN`, `PORT` e, no primeiro acesso, `MASTER_PASSWORD` (mais `MASTER_USERNAME`, `MASTER_EMAIL`, `MASTER_NAME`, opcionais). Nada vai para o navegador.
+`DATABASE_URL`, `DATABASE_SSL`, `WHATSAPP_BOT_TOKEN`, `PORT`, `ANTHROPIC_API_KEY` (leitor de etiqueta; opcional, sem ela o leitor fica desligado) e `LABEL_MODEL` (opcional) e, no primeiro acesso, `MASTER_PASSWORD` (mais `MASTER_USERNAME`, `MASTER_EMAIL`, `MASTER_NAME`, opcionais). Nada vai para o navegador.
 
 ## Publicar (Shard Cloud)
 Via GitHub + `Dockerfile` (porta em `PORT`, saúde em `/health`). O banco é privado: só apps da Shard o alcançam, então o teste real é feito depois do deploy.

@@ -14,7 +14,7 @@ async function req(method, path, body, raw) {
   catch { throw new Error(friendly('Failed to fetch')); }
   const j = await r.json().catch(() => ({}));
   if (r.status === 401 && !path.startsWith('/api/auth/')) onOut();
-  if (!r.ok) throw new Error(j.error || 'Não foi possível concluir a operação.');
+  if (!r.ok) throw Object.assign(new Error(j.error || 'Não foi possível concluir a operação.'), { code: j.code });
   return j;
 }
 const get = (p) => req('GET', p);
@@ -55,6 +55,6 @@ export function createLive() {
     building: () => get('/api/building'),
     saveSignature: (v) => post('/api/building/signature', { value: v }),
     whatsapp: () => get('/api/whatsapp'),
-    async extractLabel() { return null; }, // leitura por IA ainda não integrada (ver README)
+    async extractLabel(file) { return req('POST', '/api/labels/extract', undefined, await shrink(file, 1568, 0.9)); }, // 1568 px: tamanho em que a IA lê melhor
   };
 }

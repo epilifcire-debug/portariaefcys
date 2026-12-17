@@ -128,6 +128,26 @@ test('fluxo: morador, recebimento com foto, retirada com assinatura, cancelament
   const hist = await (await post('/api/parcels/page', { history: true }, as('s'))).json();
   assert.deepEqual(hist.rows.map((r) => r.status).sort(), ['cancelled', 'done']); assert.ok(r2.protocol);
 });
+test('fluxo: leitor de etiqueta (IA simulada): desativado, permissões, validação e casamento com morador', flow, async () => {
+  const jpeg = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(64)]);
+  const ler = (who, body = jpeg) => fetch(base + '/api/labels/extract', { method: 'POST', headers: { 'X-Portaria': '1', 'Content-Type': 'image/jpeg', ...as(who) }, body });
+  await q("DELETE FROM residents WHERE name='Beatriz Nogueira'"); // o banco de teste acumula moradores de outras rodadas: nome único evita empate
+  assert.equal((await post('/api/residents/save', { name: 'Beatriz Nogueira', apt: '102', phone: '5579999990001', active: true }, as('s'))).status, 200);
+  const ana = (await q("SELECT id FROM residents WHERE name='Beatriz Nogueira'")).rows[0].id;
+  delete process.env.ANTHROPIC_API_KEY;
+  const off = await ler('p'); assert.equal(off.status, 501); assert.equal((await off.json()).code, 'LEITOR_DESATIVADO');
+  process.env.ANTHROPIC_API_KEY = 'chave-de-teste';
+  const real = globalThis.fetch;
+  globalThis.fetch = async (u, o) => String(u).startsWith('https://api.anthropic.com/') ? { ok: true, json: async () => ({ content: [{ type: 'tool_use', input: { legivel: true, destinatario: 'BEATRIZ NOGUEIRA', apartamento: 'AP 102', remetente: 'Correios', rastreamento: 'br 123456789 br', descricao: 'Envelope', duvidosos: ['rastreamento'] } }] }) } : real(u, o);
+  try {
+    assert.equal((await ler('s')).status, 403);
+    assert.equal((await ler('p', Buffer.from('não é imagem'))).status, 422);
+    assert.equal((await fetch(base + '/api/labels/extract', { method: 'POST', headers: { 'X-Portaria': '1' }, body: jpeg })).status, 401);
+    const r = await ler('p'); assert.equal(r.status, 200);
+    const j = await r.json();
+    assert.deepEqual([j.apt, j.residentId, j.sender, j.tracking, j.description, j.doubtful], ['102', ana, 'Correios', 'BR123456789BR', 'Envelope', ['tracking']]);
+  } finally { globalThis.fetch = real; delete process.env.ANTHROPIC_API_KEY; }
+});
 test('fluxo: fila do WhatsApp real (reserve/ack) e reenvio', flow, async () => {
   const b = { Authorization: 'Bearer segredo-de-teste-123' };
   await post('/api/parcels/register', { requestId: crypto.randomUUID(), residentId: ids.res, apt: '101', type: 'Encomenda', description: 'Pacote', sender: 'ML', tracking: '', notes: '', photo: '' }, as('p'));

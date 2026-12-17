@@ -20,14 +20,15 @@ export function ToastProvider({ children }) {
 }
 
 /* Campo com label visível, erro junto do campo */
-export function Field({ label, error, hint, children }) {
+export function Field({ label, error, hint, warn, children }) {
   const id = useId();
   const child = Children.only(children);
+  const dica = warn ? 'Conferir: a leitura da etiqueta ficou incerta.' : hint;
   return (
-    <div className="field">
+    <div className={`field${warn ? ' warn' : ''}`}>
       <label htmlFor={id}>{label}</label>
-      {cloneElement(child, { id, 'aria-describedby': error ? `${id}-e` : hint ? `${id}-h` : undefined })}
-      {error ? <span className="err" id={`${id}-e`}>{error}</span> : hint ? <span className="hint" id={`${id}-h`}>{hint}</span> : null}
+      {cloneElement(child, { id, 'aria-describedby': error ? `${id}-e` : dica ? `${id}-h` : undefined })}
+      {error ? <span className="err" id={`${id}-e`}>{error}</span> : dica ? <span className="hint" id={`${id}-h`}>{dica}</span> : null}
     </div>
   );
 }

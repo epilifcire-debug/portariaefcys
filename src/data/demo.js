@@ -108,6 +108,10 @@ export function createDemo() {
     },
     async building() { return { ...building }; },
     async saveSignature(v) { needRole('admin_master'); await wait(200); building.signature = v.trim(); },
-    async extractLabel() { return null; }, // leitura por IA ainda não integrada
+    async extractLabel() { // simulação para o preview: no app real a IA lê a foto
+      await wait(900);
+      const m = residents.find((r) => r.apt === '303');
+      return { legivel: true, simulado: true, recipient: 'Joao Pereira', apt: '303', residentId: m.id, sender: 'Mercado Livre', tracking: 'ML123456789BR', description: 'Caixa média', doubtful: ['tracking'] };
+    },
   };
 }

@@ -2,7 +2,8 @@ import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { botQueue } from './bot-queue.js';
-import { saveUpload, BUCKETS } from './uploads.js';
+import { saveUpload, tipoImagem, BUCKETS } from './uploads.js';
+import { interpretar, lerEtiqueta } from './etiqueta.js';
 import { saveUser } from './users.js';
 import { q, tx } from './db.js';
 import { toDataURL } from 'qrcode';
@@ -139,12 +140,30 @@ const gate = (roles) => async (req, res, next) => {
   const user = await sessionUser(req).catch(() => null);
   if (!user) return res.status(401).json({ error: 'Sessão expirada. Entre novamente.' });
   if (!roles.includes(user.role)) return res.status(403).json({ error: 'Você não tem permissão para esta ação.' });
-  if (!BUCKETS.includes(req.params.bucket)) return res.status(404).json({ error: 'Não encontrado.' });
+  if (req.params.bucket && !BUCKETS.includes(req.params.bucket)) return res.status(404).json({ error: 'Não encontrado.' });
   next();
 };
 app.post('/api/uploads/:bucket', gate(OPS), express.raw({ type: () => true, limit: '6mb' }), route(OPS, async (u, req) => {
   if (!BUCKETS.includes(req.params.bucket)) return [404, { error: 'Não encontrado.' }];
   return saveUpload(u.id, req.params.bucket, req.get('content-type'), req.body);
+}));
+// Leitor de etiquetas: recebe a foto (já reduzida pelo navegador), lê com IA e cruza com os moradores. Não grava nada.
+const leituras = new Map(); // limite por usuário: protege a chave paga da IA contra rajadas
+app.post('/api/labels/extract', gate(OPS), express.raw({ type: () => true, limit: '3mb' }), route(OPS, async (u, req) => {
+  const agora = Date.now(), rec = (leituras.get(u.id) ?? []).filter((t) => agora - t < 60000);
+  if (rec.length >= 20) return [429, { error: 'Muitas leituras seguidas. Aguarde um instante.' }];
+  leituras.set(u.id, [...rec, agora]);
+  const mime = Buffer.isBuffer(req.body) ? tipoImagem(req.body) : '';
+  if (!mime) return [422, { error: 'Envie uma foto em JPEG, PNG ou WebP.' }];
+  let ia;
+  try { ia = await lerEtiqueta(req.body, mime); } catch (e) {
+    if (e.code === 'LEITOR_DESATIVADO') return [501, { code: e.code, error: 'A leitura automática ainda não está ativada. Preencha os dados abaixo.' }];
+    console.error('etiqueta:', e.message); // sem o conteúdo da foto no log
+    return [502, { error: 'Não consegui ler a etiqueta agora. Tente de novo ou preencha os dados.' }];
+  }
+  const unidades = new Set((await q('SELECT apartment FROM units')).rows.map((r) => r.apartment));
+  const moradores = (await q('SELECT id,name,apartment,active FROM residents')).rows.map((r) => ({ id: r.id, name: r.name, apt: r.apartment, active: r.active }));
+  return interpretar(ia, unidades, moradores);
 }));
 app.get('/api/files/:bucket/*', route(ANY, async (u, req, res) => {
   const f = BUCKETS.includes(req.params.bucket) && (await q('SELECT mime,bytes FROM stored_files WHERE bucket=$1 AND path=$2', [req.params.bucket, req.params[0]])).rows[0];

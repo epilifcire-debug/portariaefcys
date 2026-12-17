@@ -9,6 +9,8 @@ const RULES = {
 };
 const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
 export const BUCKETS = Object.keys(RULES);
+// Tipo real da imagem pelos bytes (o cabeçalho Content-Type não é confiável); '' se não for JPEG/PNG/WebP.
+export const tipoImagem = (b) => Object.entries(RULES['parcel-photos'].mimes).find(([, ok]) => ok(b))?.[0] ?? '';
 
 // Confere tamanho e assinatura binária do arquivo e guarda no banco; devolve o path para as funções SQL finalizarem.
 export async function saveUpload(userId, bucket, mime, buf) {
