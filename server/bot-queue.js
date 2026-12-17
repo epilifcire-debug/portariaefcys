@@ -1,4 +1,4 @@
-import { timingSafeEqual } from 'node:crypto';
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { handleDryRun } from './dry-run.js';
 import { q } from './db.js';
 
@@ -10,8 +10,8 @@ function authorized(req) {
   const secret = process.env.WHATSAPP_BOT_TOKEN;
   if (!given) return [401, { success: false, error: 'unauthorized' }];
   if (!secret) return [503, { success: false, error: 'integration_unavailable' }];
-  const a = Buffer.from(secret), b = Buffer.from(given);
-  return a.length === b.length && timingSafeEqual(a, b) ? null : [401, { success: false, error: 'unauthorized' }];
+  const h = (v) => createHash('sha256').update(v).digest(); // mesmo tamanho sempre: não revela o tamanho do token
+  return timingSafeEqual(h(secret), h(given)) ? null : [401, { success: false, error: 'unauthorized' }];
 }
 
 export const botQueue = (action) => async (req, res) => {

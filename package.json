@@ -1,7 +1,7 @@
 {
   "name": "portaria-efcsys",
   "private": true,
-  "version": "1.0.2",
+  "version": "1.0.3",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -27,5 +27,8 @@
     "vite": "^6.3.5",
     "vite-plugin-pwa": "^1.0.0",
     "vite-plugin-singlefile": "^2.2.0"
+  },
+  "overrides": {
+    "glob": "^15.0.5"
   }
 }

@@ -1,5 +1,5 @@
 // Cria o Administrador Master (uma vez). Uso:
-//   DATABASE_URL=... MASTER_PASSWORD='senha forte' node server/criar-master.js epilif.cire@gmail.com eric "Eric Filipe"
+//   DATABASE_URL=... MASTER_PASSWORD='senha forte' node server/criar-master.js seu-email@exemplo.com eric "Eric Filipe"
 // Sem MASTER_PASSWORD, gera uma senha aleatória e mostra uma única vez.
 import { randomBytes } from 'node:crypto';
 import { db, q } from './db.js';

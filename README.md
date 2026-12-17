@@ -16,7 +16,7 @@ Rode no banco, nesta ordem, com o usuário dono: `db/01-schema.sql`, `db/02-sist
 Administrador Master: no painel da Shard, defina `MASTER_PASSWORD` (e, se quiser, `MASTER_USERNAME`, `MASTER_EMAIL`, `MASTER_NAME`) e reinicie. Ao iniciar, se ainda não existir nenhum Master, o servidor cria o usuário (padrão `eric`). Depois do primeiro login, troque a senha e apague `MASTER_PASSWORD`.
 Ou crie pela linha de comando (uma vez), com a `DATABASE_URL` configurada:
 ```
-MASTER_PASSWORD='uma senha forte' npm run criar-master -- epilif.cire@gmail.com eric "Eric Filipe"
+MASTER_PASSWORD='uma senha forte' npm run criar-master -- seu-email@exemplo.com eric "Eric Filipe"
 ```
 Sem `MASTER_PASSWORD`, gera uma senha provisória e mostra uma única vez. Troque em Configurações > Minha senha.
 

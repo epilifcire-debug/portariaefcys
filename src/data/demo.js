@@ -15,7 +15,7 @@ export function createDemo() {
     { id: 'r6', name: 'Rui Alves (demo)', apt: '1201', phone: '5579944446666', active: false },
   ];
   const users = [
-    { id: 'u1', name: 'Eric Filipe', username: 'eric', email: 'epilif.cire@gmail.com', role: 'admin_master', active: true },
+    { id: 'u1', name: 'Eric Filipe', username: 'eric', email: 'eric@exemplo.com', role: 'admin_master', active: true },
     { id: 'u2', name: 'Roberto (demo)', username: 'roberto', email: 'sindico@exemplo.com', role: 'sindico', active: true },
     { id: 'u3', name: 'Luiz (demo)', username: 'luiz', email: '', role: 'porteiro', active: true },
     { id: 'u4', name: 'Edson (demo)', username: 'edson', email: '', role: 'porteiro', active: true },

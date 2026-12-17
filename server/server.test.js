@@ -37,6 +37,15 @@ test('CSRF: escrita sem cabeçalho 403; rota protegida sem sessão 401', async (
   assert.equal((await fetch(base + '/api/residents')).status, 401);
 });
 
+test('cabeçalhos de segurança e envio de arquivo sem sessão recusado antes do corpo', async () => {
+  const h = (await fetch(base + '/health')).headers;
+  assert.match(h.get('content-security-policy'), /script-src 'self'/);
+  assert.match(h.get('content-security-policy'), /frame-ancestors 'none'/);
+  assert.equal(h.get('x-frame-options'), 'DENY');
+  const r = await fetch(base + '/api/uploads/parcel-photos', { method: 'POST', headers: { 'X-Portaria': '1', 'Content-Type': 'image/png' }, body: Buffer.alloc(1024) });
+  assert.equal(r.status, 401);
+});
+
 // ---- Fluxo completo com banco ----
 const flow = { skip: !HAS_DB && 'sem TEST_DATABASE_URL' };
 const jar = {};
@@ -132,6 +141,17 @@ test('fluxo: fila do WhatsApp real (reserve/ack) e reenvio', flow, async () => {
   assert.equal((await post('/api/parcels/resend', { id: pend.id }, as('p'))).status, 200);
   assert.equal((await post('/api/parcels/resend', { id: pend.id }, as('p'))).status, 400, 'já voltou para a fila');
 });
+test('fluxo: trocar a própria senha encerra as outras sessões; busca trata % como texto', flow, async () => {
+  await login('m2', 'eric', 'senha-forte-1');
+  assert.equal((await post('/api/auth/password', { current: 'senha-forte-1', next: 'senha-forte-2' }, as('m'))).status, 200);
+  assert.equal((await fetch(base + '/api/residents', { headers: as('m') })).status, 200, 'sessão atual continua');
+  assert.equal((await fetch(base + '/api/residents', { headers: as('m2') })).status, 401, 'outra sessão encerrada');
+  assert.equal((await post('/api/auth/password', { current: 'senha-forte-2', next: 'senha-forte-1' }, as('m'))).status, 200);
+  const todos = (await (await post('/api/parcels/page', { search: '' }, as('m'))).json()).count;
+  assert.ok(todos > 0);
+  assert.equal((await (await post('/api/parcels/page', { search: '%' }, as('m'))).json()).count, 0, '% não vira curinga');
+});
+
 test('fluxo: troca de senha, redefinição pelo admin e logout derrubam sessão', flow, async () => {
   assert.equal((await post('/api/auth/password', { current: 'errada', next: 'nova-senha-1' }, as('p'))).status, 403);
   assert.equal((await post('/api/auth/password', { current: 'porteiro-123', next: 'nova-senha-1' }, as('p'))).status, 200);

@@ -27,6 +27,11 @@ export async function closeSession(req, res) {
   if (t) await q('DELETE FROM sessions WHERE token_hash=$1', [sha(t)]);
   res.clearCookie(COOKIE, { path: '/' });
 }
+// Encerra as outras sessões do usuário e mantém a atual.
+export async function endOtherSessions(req, userId) {
+  const t = readCookie(req);
+  await q('DELETE FROM sessions WHERE user_id=$1 AND token_hash<>$2', [userId, t ? sha(t) : '']);
+}
 const readCookie = (req) => /(?:^|;\s*)portaria_sid=([^;]+)/.exec(req.headers.cookie ?? '')?.[1];
 
 export const userShape = (u) => ({ id: u.id, name: u.name, username: u.username ?? '', email: u.email.endsWith('@sem-email.efcsys.com') ? '' : u.email, role: u.role });

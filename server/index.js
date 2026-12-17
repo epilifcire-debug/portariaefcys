@@ -6,7 +6,8 @@ import { saveUpload, BUCKETS } from './uploads.js';
 import { saveUser } from './users.js';
 import { q, tx } from './db.js';
 import { toDataURL } from 'qrcode';
-import { checkPassword, closeSession, hashPassword, openSession, sessionUser, userShape } from './auth.js';
+import { checkPassword, closeSession, endOtherSessions, hashPassword, openSession, sessionUser, userShape } from './auth.js';
+import { securityHeaders } from './headers.js';
 import { ensureMaster, purgeSessions } from './bootstrap.js';
 
 const env = process.env;
@@ -14,16 +15,17 @@ export const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', 1); // atrás do proxy da Shard: req.secure e req.ip corretos
 app.use(express.json({ limit: '64kb' }));
-app.use((_, res, next) => { res.set({ 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin', 'X-Frame-Options': 'DENY' }); next(); });
+app.use(securityHeaders);
 // Proteção CSRF: toda escrita da API exige um cabeçalho que formulários de outros sites não conseguem enviar.
 app.use('/api', (req, res, next) => (req.method === 'GET' || req.path.startsWith('/public/') || req.get('x-portaria') === '1' ? next() : res.status(403).json({ error: 'Requisição recusada.' })));
 
 app.get('/health', (_, res) => res.json({ ok: true }));
 
-// Limite simples em memória: 8 tentativas por IP+usuário a cada 10 min (shortcut: instância única; usar Redis se escalar).
+// Limite simples em memória, a cada 10 min: 8 erros por IP+usuário e 30 erros por IP somando todos os usuários
+// (impede testar uma senha comum em vários usuários). shortcut: instância única; usar Redis se escalar.
 const tries = new Map();
 setInterval(() => { for (const [k, t] of tries) if (!t.some((x) => Date.now() - x < 6e5)) tries.delete(k); }, 6e5).unref();
-const blocked = (k) => { const t = (tries.get(k) ?? []).filter((x) => Date.now() - x < 6e5); tries.set(k, t); return t.length >= 8; };
+const blocked = (k, max) => { const t = (tries.get(k) ?? []).filter((x) => Date.now() - x < 6e5); tries.set(k, t); return t.length >= max; };
 
 app.post('/api/auth/login', async (req, res) => {
   res.set('Cache-Control', 'no-store');
@@ -31,12 +33,12 @@ app.post('/api/auth/login', async (req, res) => {
   if (typeof identifier !== 'string' || typeof password !== 'string' || !identifier.trim() || !password) return res.status(400).json({ error: 'Informe usuário ou e-mail e a senha.' });
   if (!env.DATABASE_URL) return res.status(503).json({ error: 'Serviço indisponível no momento.' });
   const id = identifier.trim().toLowerCase();
-  const key = `${req.ip}|${id}`;
-  if (blocked(key)) return res.status(429).json({ error: 'Muitas tentativas. Aguarde alguns minutos e tente de novo.' });
+  const key = `${req.ip}|${id}`, ipKey = `${req.ip}|*`;
+  if (blocked(key, 8) || blocked(ipKey, 30)) return res.status(429).json({ error: 'Muitas tentativas. Aguarde alguns minutos e tente de novo.' });
   try {
     const { rows } = await q(`SELECT u.id, u.password_hash FROM portaria.users u JOIN profiles p ON p.id=u.id JOIN user_roles r ON r.user_id=u.id
       WHERE p.active AND (lower(u.email)=$1 OR lower(p.username)=$1)`, [id]);
-    if (!(await checkPassword(password, rows[0]?.password_hash)) || !rows[0]) { tries.get(key).push(Date.now()); return res.status(401).json({ error: 'Usuário ou senha incorretos.' }); }
+    if (!(await checkPassword(password, rows[0]?.password_hash)) || !rows[0]) { tries.get(key).push(Date.now()); tries.get(ipKey).push(Date.now()); return res.status(401).json({ error: 'Usuário ou senha incorretos.' }); }
     tries.delete(key);
     await openSession(res, req.secure, rows[0].id);
     const { rows: u } = await q('SELECT p.id,p.name,p.username,p.email,r.role FROM profiles p JOIN user_roles r ON r.user_id=p.id WHERE p.id=$1', [rows[0].id]);
@@ -66,6 +68,8 @@ const get = (p, roles, fn) => app.get(p, route(roles, fn));
 const post = (p, roles, fn) => app.post(p, route(roles, fn));
 const call = (user, sql, params) => tx(user.id, (c) => c.query(sql, params)).then((r) => r.rows);
 const fileUrl = (bucket, p) => (p ? `/api/files/${bucket}/${p}` : '');
+// Busca: % _ e \ digitados valem como texto, não como curinga do ILIKE.
+const likeText = (v) => (typeof v === 'string' ? v.slice(0, 100) : '').replace(/[\\%_]/g, '\\$&');
 
 app.get('/api/auth/session', async (req, res) => { res.set('Cache-Control', 'no-store'); res.json({ user: await sessionUser(req).catch(() => null) }); });
 app.post('/api/auth/logout', async (req, res) => { await closeSession(req, res).catch(() => {}); res.json({ ok: true }); });
@@ -75,6 +79,7 @@ post('/api/auth/password', ANY, async (u, req) => {
   const { rows } = await q('SELECT password_hash FROM portaria.users WHERE id=$1', [u.id]);
   if (!(await checkPassword(String(current ?? ''), rows[0]?.password_hash))) return [403, { error: 'A senha atual está incorreta.' }];
   await q('UPDATE portaria.users SET password_hash=$2 WHERE id=$1', [u.id, await hashPassword(next)]);
+  await endOtherSessions(req, u.id); // senha trocada: outros aparelhos (ou um cookie roubado) saem; este continua logado
   return { ok: true };
 });
 
@@ -93,7 +98,7 @@ post('/api/parcels/page', ANY, async (u, req) => {
   if (f.start && f.end && f.start > f.end) return [400, { error: 'A data final deve ser posterior à inicial.' }];
   const st = { pending: 'aguardando_retirada', done: 'retirado', cancelled: 'cancelado' }[f.status] || '';
   const ty = f.type === 'Encomenda' ? 'encomenda' : f.type === 'Item deixado por morador' ? 'item_deixado' : '';
-  const raw = (await call(u, 'SELECT portaria.parcel_page($1,$2,$3,$4,$5,$6,$7,$8,$9) AS r', [f.offset ?? 0, f.limit ?? 20, f.search ?? '', st, ty, f.apt ?? '', f.start ?? '', f.end ?? '', !!f.history]))[0].r;
+  const raw = (await call(u, 'SELECT portaria.parcel_page($1,$2,$3,$4,$5,$6,$7,$8,$9) AS r', [f.offset ?? 0, f.limit ?? 20, likeText(f.search), st, ty, f.apt ?? '', f.start ?? '', f.end ?? '', !!f.history]))[0].r;
   const ids = raw.rows.map((p) => p.id);
   const notif = (await q('SELECT parcel_id,state,phone,message FROM notification_queue WHERE parcel_id=ANY($1)', [ids])).rows;
   const items = (await q('SELECT parcel_id,withdrawal_id FROM withdrawal_items WHERE parcel_id=ANY($1)', [ids])).rows;
@@ -128,7 +133,16 @@ get('/api/receipts/:id', ANY, async (u, req) => {
 });
 
 // Arquivos: envio (bytes crus, Content-Type = mime) e leitura só para usuários logados.
-app.post('/api/uploads/:bucket', express.raw({ type: () => true, limit: '6mb' }), route(OPS, async (u, req) => {
+// A sessão e o bucket são conferidos ANTES de receber o corpo: sem login ninguém faz o servidor guardar 6 MB na memória.
+const gate = (roles) => async (req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  const user = await sessionUser(req).catch(() => null);
+  if (!user) return res.status(401).json({ error: 'Sessão expirada. Entre novamente.' });
+  if (!roles.includes(user.role)) return res.status(403).json({ error: 'Você não tem permissão para esta ação.' });
+  if (!BUCKETS.includes(req.params.bucket)) return res.status(404).json({ error: 'Não encontrado.' });
+  next();
+};
+app.post('/api/uploads/:bucket', gate(OPS), express.raw({ type: () => true, limit: '6mb' }), route(OPS, async (u, req) => {
   if (!BUCKETS.includes(req.params.bucket)) return [404, { error: 'Não encontrado.' }];
   return saveUpload(u.id, req.params.bucket, req.get('content-type'), req.body);
 }));
