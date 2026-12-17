@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { api } from '../data/index.js';
 import { STATUS, fmtDate, newId, notifInfo } from '../lib/format.js';
 import { useForm } from '../lib/useForm.js';
-import logo from '../assets/logo.png';
+import logo from '../assets/logo-simbolo.png';
 import { Assinatura, Badge, Field, Modal, SignaturePad, useAsync, useToast } from './ui.jsx';
 
 export function ParcelRow({ p, selectable, checked, disabled, onToggle, onOpen, onWithdraw }) {

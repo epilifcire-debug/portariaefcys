@@ -19,7 +19,7 @@ export default defineConfig({
     versionFile(),
     ...(preview ? [viteSingleFile()] : [VitePWA({
       registerType: 'prompt', // a página de atualização avisa; nada recarrega escondido
-      includeAssets: ['icon-64.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'],
+      includeAssets: ['apple-touch-icon.png', 'icon-64.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'],
       manifest: {
         name: 'Portaria EFCSYS', short_name: 'Portaria', description: 'Encomendas e itens da portaria',
         lang: 'pt-BR', start_url: '/', scope: '/', display: 'standalone',

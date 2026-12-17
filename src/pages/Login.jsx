@@ -4,7 +4,7 @@ import { api } from '../data/index.js';
 import { transicaoTela, transicaoTroca } from '../lib/transicoes-login.js';
 import { useApp } from '../lib/app.js';
 import { useForm } from '../lib/useForm.js';
-import logo from '../assets/logo.png';
+import Logo from '../components/Logo.jsx';
 import { Assinatura, Field } from '../components/ui.jsx';
 
 const TIPO = 'persiana'; // transição de login deste app (registrada na tabela "Quem usa qual" do efcsys-skills)
@@ -38,7 +38,7 @@ export default function Login() {
   return (
     <div className="login">
       <div className="card" ref={card}>
-        <img className="logo" src={logo} alt="Portaria EFCSYS" />
+        <Logo className="logo" alt="Portaria EFCSYS" />
         <div className="stack-s"><h1>Port Saint John 508</h1><p className="lead">{mode === 'login' ? 'Bem-vindo à portaria. Acesse sua conta.' : 'Como recuperar o acesso.'}</p></div>
         {mode === 'login' ? (
           <form className="stack" onSubmit={entrar} noValidate>

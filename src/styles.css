@@ -169,14 +169,17 @@ dialog .mb { padding: 16px; display: grid; gap: 14px; overflow: auto; }
 /* Login */
 .login { min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px; background: var(--bg); }
 .login .card { position: relative; overflow: hidden; width: min(400px, 100%); padding: 24px; display: grid; gap: 18px; }
-.login .logo { width: 88px; height: 88px; margin: 0 auto; display: block; }
+.login .logo { width: 168px; height: auto; margin: 0 auto; display: block; }
 .login h1 { text-align: center; font-size: 1.375rem; }
 .login .lead { text-align: center; color: var(--muted); font-size: .9375rem; }
 .login .demoqk { display: grid; gap: 8px; border-top: 1px solid var(--border); padding-top: 14px; }
 
 .splash { position: fixed; inset: 0; z-index: 200; background: var(--bg); display: grid; place-items: center; transition: opacity .2s ease-out; }
-.splash img { width: 120px; height: 120px; animation: fade .3s ease-out; }
+.splash img { width: 160px; height: auto; animation: fade .3s ease-out; }
 .splash.out { opacity: 0; pointer-events: none; }
 
 @media print { .side, .top, .demo, .offline, .update { display: none !important; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+.logo-escuro { display: none !important; }
+[data-theme="dark"] .logo-claro { display: none !important; }
+[data-theme="dark"] .logo-escuro { display: block !important; }

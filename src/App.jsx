@@ -4,7 +4,7 @@ import { api } from './data/index.js';
 import { AppCtx, useApp } from './lib/app.js';
 import { startPwa } from './lib/pwa.js';
 import { wait } from './lib/format.js';
-import logo from './assets/logo.png';
+import Logo from './components/Logo.jsx';
 import { Shell } from './components/Shell.jsx';
 import { ErrorScreen, UpdatePrompt } from './components/System.jsx';
 import { ToastProvider } from './components/ui.jsx';
@@ -51,7 +51,7 @@ export default function App() {
   const logout = useCallback(async () => { await api.logout(); setUser(null); }, []);
   const ctx = useMemo(() => ({ user, setUser, logout, signature, setSignature, pending, setPending, showUpdate: () => setUpdate(() => () => location.reload()) }), [user, logout, signature, pending]);
 
-  if (!ready) return <div className="splash"><img src={logo} alt="Portaria EFCSYS" /></div>;
+  if (!ready) return <div className="splash"><Logo alt="Portaria EFCSYS" /></div>;
   if (boot) return <ErrorScreen kind={navigator.onLine ? 'erro' : 'offline'} detail={boot.message} onRetry={init} />;
   return (
     <AppCtx.Provider value={ctx}>

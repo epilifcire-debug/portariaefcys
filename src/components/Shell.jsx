@@ -3,7 +3,7 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { api } from '../data/index.js';
 import { ROLE_LABEL } from '../lib/format.js';
 import { useApp } from '../lib/app.js';
-import logo from '../assets/logo.png';
+import logo from '../assets/logo-simbolo.png';
 import { Assinatura, Badge } from './ui.jsx';
 
 const TITLES = { '/': 'Visão geral', '/encomendas': 'Encomendas e itens', '/historico': 'Histórico e comprovantes', '/novo-recebimento': 'Novo recebimento', '/moradores': 'Moradores', '/unidades': 'Unidades', '/usuarios': 'Usuários e permissões', '/relatorios': 'Relatórios', '/configuracoes': 'Configurações' };

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import logo from '../assets/logo.png';
+import logo from '../assets/logo-simbolo.png';
 import { Assinatura } from './ui.jsx';
 
 // Telas de sistema com a etiqueta de encomenda (o elemento da marca): 404, erro, offline, sem acesso.
